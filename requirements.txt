@@ -1,0 +1,6 @@
+fastapi==0.104.1
+uvicorn==0.24.0
+mitmproxy==10.3.0
+requests==2.31.0
+pydantic==2.5.2
+cryptography==41.0.7
