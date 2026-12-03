@@ -3,7 +3,7 @@ import sys
 import threading
 import subprocess
 import requests
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import uvicorn
@@ -27,7 +27,6 @@ def load_whitelist():
     global WHITELISTED_UIDS
     new_uids = set()
     
-    # 1. GitHub Raw
     try:
         resp = requests.get(UID_RAW_URL, timeout=10)
         if resp.status_code == 200:
@@ -38,7 +37,6 @@ def load_whitelist():
     except Exception as e:
         print(f"[!] GitHub fetch error: {e}")
 
-    # 2. Firebase
     try:
         resp = requests.get(FIREBASE_URL, timeout=10)
         if resp.status_code == 200:
@@ -68,7 +66,7 @@ async def get_status():
 
 @app.post("/api/add_uid")
 async def add_uid(req: UIDRequest):
-    if req.admin_key != "admin123": # Change this!
+    if req.admin_key != "admin123": 
         raise HTTPException(status_code=403, detail="Unauthorized")
     WHITELISTED_UIDS.add(req.uid.strip())
     return {"status": "success", "message": f"UID {req.uid} added locally."}
@@ -81,10 +79,13 @@ async def check_uid(uid: str):
 
 def run_proxy():
     print("[PROXY] Starting mitmproxy on 0.0.0.0:9944...")
-    subprocess.run([sys.executable, "axcanmol.py"])
+    # use sys.executable to ensure the right python env is used
+    subprocess.run([sys.executable, "axcanmol.py"], check=True)
 
 if __name__ == "__main__":
+    # Start mitmproxy in background
     proxy_thread = threading.Thread(target=run_proxy, daemon=True)
     proxy_thread.start()
+    
     port = int(os.environ.get("PORT", 8000))
     uvicorn.run(app, host="0.0.0.0", port=port)
